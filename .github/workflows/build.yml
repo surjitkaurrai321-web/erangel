@@ -1,0 +1,39 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Game jodo
+        run: |
+          mkdir -p app/www/three
+          cat game.part* | gunzip > app/www/index.html
+      - name: Three.js andar daalo (offline)
+        run: |
+          npm pack three@0.128.0
+          tar -xzf three-0.128.0.tgz
+          cp -r package/build package/examples app/www/three/
+          sed -i "s#const bases=\[#const bases=['three/',#" app/www/index.html
+      - name: APK banao
+        run: |
+          cd app
+          npm init -y
+          npm install @capacitor/core@7.4.3 @capacitor/cli@7.4.3 @capacitor/android@7.4.3
+          npx cap init Erangel com.example.erangel --web-dir www
+          npx cap add android
+          sed -i 's#<activity#<activity android:screenOrientation="sensorLandscape"#' android/app/src/main/AndroidManifest.xml
+          cd android
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Erangel-APK
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
